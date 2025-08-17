@@ -72,3 +72,35 @@ def import_isolate_list(file_path=None, view_only=False):
             return (False, f"Error: File not found at {file_path}")
         except Exception as e:
             return (False, f"An error occurred: {e}")
+
+def delete_isolate_from_catalog(isolate_name):
+    """Deletes an isolate from the catalog and all its associated records."""
+    with sqlite3.connect(DB_NAME) as conn:
+        c = conn.cursor()
+        c.execute("DELETE FROM isolates WHERE isolate_name = ?", (isolate_name,))
+        c.execute("DELETE FROM isolate_catalog WHERE isolate_name = ?", (isolate_name,))
+        conn.commit()
+
+def delete_isolate_record(record_id):
+    """Deletes a single isolate record by its ID."""
+    with sqlite3.connect(DB_NAME) as conn:
+        conn.execute("DELETE FROM isolates WHERE id = ?", (record_id,))
+        conn.commit()
+
+def update_isolate_record(record_id, data):
+    """Updates a single isolate record."""
+    with sqlite3.connect(DB_NAME) as conn:
+        query = """UPDATE isolates
+                   SET isolate_name = ?, date_of_streak = ?, status_id = ?, media_type = ?, notes = ?
+                   WHERE id = ?"""
+        conn.execute(query, data + (record_id,))
+        conn.commit()
+
+def search_isolates(search_term):
+    """Searches for a term in isolate_name, media_type, and notes."""
+    with sqlite3.connect(DB_NAME) as conn:
+        term = f"%{search_term}%"
+        query = """SELECT * FROM isolates
+                   WHERE isolate_name LIKE ? OR media_type LIKE ? OR notes LIKE ?
+                   ORDER BY date_of_streak DESC"""
+        return conn.execute(query, (term, term, term)).fetchall()
